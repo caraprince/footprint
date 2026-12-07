@@ -123,7 +123,17 @@ svg#over:active{cursor:grabbing}
  .legend{display:none}.search input{width:130px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* mini preview for sidebar gadgets: ?mini or #mini */
+.mini header,.mini .bar,.mini .ctrl,.mini .compass,.mini #panel,.mini .toast,.mini .lbl,.mini .badge{display:none}
+.mini #app{grid-template-rows:1fr}
+.mini #mapwrap{margin:0;border-radius:8px}
+.mini svg#over{pointer-events:none}
+.miniopen{display:none}
+.mini .miniopen{display:flex;position:absolute;inset:0;z-index:5;align-items:flex-end;justify-content:center;padding:8px;text-decoration:none;color:var(--ink);font:600 14px "LXGW WenKai TC",serif}
+.mini .miniopen span{background:var(--card);border:1.5px solid var(--ink);border-radius:var(--hand);padding:3px 10px;box-shadow:2px 2px 0 var(--line)}
+.mini .miniopen:hover span{background:var(--pin);color:#fff}
 </style>
+<script>{const m=location.hash==='#mini'||new URLSearchParams(location.search).has('mini');if(m)document.documentElement.classList.add('mini')}</script>
 </head>
 <body>
 <div id="app">
@@ -133,6 +143,7 @@ svg#over:active{cursor:grabbing}
 </header>
 <nav class="bar" id="bar" aria-label="旅程"></nav>
 <div id="mapwrap">
+ <a class="miniopen" href="https://easy-shot.blogspot.com/p/footprint.html" target="_top"><span>開啟世界足跡地圖 ↗</span></a>
  <div id="loading">攤開地圖中…</div>
  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-m" viewBox="0 0 24 24"><path d="M12 2.5l1.7 4 3.1-1.6-.9 3.8 3.9-.7-2.4 3.1 3.1 1.3-4.2 1.5.9 2.5-4.2-1.3V20h-2v-4.9l-4.2 1.3.9-2.5-4.2-1.5 3.1-1.3-2.4-3.1 3.9.7-.9-3.8 3.1 1.6z" fill="#e36a2e" stroke="#3a2c21" stroke-width="1" stroke-linejoin="round"/><path d="M12 8v12" stroke="#8a3412" stroke-width="1"/></symbol>
 <symbol id="ic-k" viewBox="0 0 24 24"><g stroke="#3a2c21" stroke-width=".9" fill="#f7b3c4"><path id="pt" d="M12 12c-2.6-2-3-5.6-1.2-7.8.5.8 1 1 1.2 1 .2 0 .7-.2 1.2-1 1.8 2.2 1.4 5.8-1.2 7.8z"/><use href="#pt" transform="rotate(72 12 12)"/><use href="#pt" transform="rotate(144 12 12)"/><use href="#pt" transform="rotate(216 12 12)"/><use href="#pt" transform="rotate(288 12 12)"/></g><circle cx="12" cy="12" r="1.8" fill="#f4c542" stroke="#3a2c21" stroke-width=".7"/></symbol>
@@ -342,7 +353,7 @@ new ResizeObserver(()=>{layout()}).observe(wrap);
 layout();document.getElementById('loading').remove();animateIntro();
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(flyPlane,1800);
 // start: gently zoom to East Asia after intro
-setTimeout(()=>{if(!curTrip&&T.k===1){const ea=places.filter(p=>p.lng>100&&p.lng<150);zoomToPlaces(ea,false);toast('點圖釘看文章；點上方旅程看路線')}},2600);
+setTimeout(()=>{if(!curTrip&&T.k===1&&!document.documentElement.classList.contains('mini')){const ea=places.filter(p=>p.lng>100&&p.lng<150);zoomToPlaces(ea,false);toast('點圖釘看文章；點上方旅程看路線')}},2600);
 }
 </script>
 </body>
