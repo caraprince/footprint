@@ -219,6 +219,7 @@ let W=0,H=0,T=d3.zoomIdentity,k0=1;
 function layout(){
  const gc=W?proj.invert(T.invert([W/2,H/2])):null; W=wrap.clientWidth;H=wrap.clientHeight;defs.select('#rough').attr('width',W+40).attr('height',H+40);
  proj.fitExtent([[10,10],[W-10,H-10]],{type:'Sphere'});
+ if(document.documentElement.classList.contains('mini')&&W/H>2.2){proj.fitWidth(W,{type:'Sphere'});const t=proj.translate(),y=proj([0,28])[1];proj.translate([t[0],t[1]+H/2-y])}
  const shadow=path;
  gGrat.selectAll('path').data([d3.geoGraticule10()]).join('path').attr('class','grat').attr('d',path);
  const sph=path({type:'Sphere'});
