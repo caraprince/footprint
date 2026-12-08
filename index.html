@@ -71,6 +71,9 @@ svg#over:active{cursor:grabbing}
 .grat{fill:none;stroke:var(--sea2);stroke-width:.6;vector-effect:non-scaling-stroke;stroke-dasharray:2 4}
 .arc{fill:none;vector-effect:non-scaling-stroke;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:6 5;opacity:.5}
 .route{fill:none;vector-effect:non-scaling-stroke;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.arrow{stroke:var(--ink);stroke-width:1;stroke-linejoin:round;pointer-events:none;opacity:.9}
+.moving .arrow{opacity:.6}
+.mini .arrow{display:none}
 .routedots{fill:none;stroke-linecap:round;stroke-dasharray:0 9}
 .pin{cursor:pointer}
 .pin .body{stroke:var(--ink);stroke-width:1.4}
@@ -199,7 +202,7 @@ const tripCountry=t=>{const c=byK[D.posts.find(p=>p.r===t).p].c;return c==='日�
 const groups=['日本','其他國家','台灣'].map(g=>[g,D.trips.filter(t=>tripCountry(t)===g).sort((a,b)=>b.localeCompare(a))]);
 bar.innerHTML=`<button class="chip" id="allbtn" data-t="" aria-pressed="true">全部<i>${D.posts.length}</i></button>
 <button class="chip tripbtn" id="tripbtn" aria-expanded="false" aria-controls="trips" style="--c:transparent"><span class="sw"></span><span class="lbl2">選擇旅程</span><i>${D.trips.length}</i><span class="car">▾</span></button>
-<label class="search"><input id="q" type="search" placeholder="搜尋文章標題" aria-label="搜尋文章標題"></label>
+
 <div id="trips" role="dialog" aria-label="旅程目錄">${groups.map(([g,ts])=>`<h3>${g}</h3><div class="grid">${ts.map(t=>`<button data-t="${esc(t)}" style="--c:${tripColor[t]}" aria-pressed="false"><span class="sw"></span>${esc(t)}<span class="n">${cnt(t)} 篇</span></button>`).join('')}</div>`).join('')}</div>`;
 const tripsEl=document.getElementById('trips'),tripBtn=document.getElementById('tripbtn');
 const setPop=o=>{tripsEl.classList.toggle('open',o);tripBtn.setAttribute('aria-expanded',String(o))};
@@ -226,7 +229,7 @@ const gSea=msvg.append('g');const gWaves=msvg.append('g').attr('class','waves').
 const gRough=msvg.append('g').attr('filter','url(#rough)');const gMap=gRough.append('g');
 const gShadow=gMap.append('g').attr('class','shadow');const gRim=gMap.append('g');const gLand=gMap.append('g');const gGrat=gMap.insert('g',':first-child');
 const gAdm=gMap.append('g');const gArc=gMap.append('g');const gRoute=gMap.append('g');
-const gGeo=svg.append('g').attr('class','geo');const gPins=svg.append('g');const gPlane=svg.append('g');
+const gGeo=svg.append('g').attr('class','geo');const gArrow=svg.append('g');const gPins=svg.append('g');const gPlane=svg.append('g');
 let Z0=0,pinBoxes=[],W=0,H=0,T=d3.zoomIdentity,k0=1;
 function layout(){
  const gc=W?proj.invert(T.invert([W/2,H/2])):null; W=wrap.clientWidth;H=wrap.clientHeight;defs.select('#rough').attr('width',W+40).attr('height',H+40);
@@ -273,7 +276,7 @@ function applyZoom(){
  // cull countries outside the view so deep zoom only draws what is on screen
  const [[vx0,vy0],[vx1,vy1]]=[T.invert([-20,-20]),T.invert([W+20,H+20])];
  for(const f of countriesGeo.features){const b=f.b;const on=b&&b[1][0]>=vx0&&b[0][0]<=vx1&&b[1][1]>=vy0&&b[0][1]<=vy1;if(on!==f.on){f.on=on;const d=on?null:'none';f.el.style.display=d;f.sh.style.display=d}}
- renderPins();renderGeo();
+ renderPins();renderGeo();renderArrows();
 }
 const visible=p=>(!curTrip||p.posts.some(x=>x.r===curTrip))&&(!query||p.posts.some(x=>x.t.toLowerCase().includes(query)));
 function postsOf(p){return p.posts.filter(x=>(!curTrip||x.r===curTrip)&&(!query||x.t.toLowerCase().includes(query)))}
@@ -348,12 +351,25 @@ function openPlaces(list){
 }
 document.getElementById('pclose').onclick=()=>{panel.classList.remove('open');selected=null;renderPins()};
 // trip route
+// direction arrows: sample the route once in map units, then place screen-sized arrows every ~70px
+let route=null;
+function setRoute(node,color){const L=node.getTotalLength(),n=Math.min(3000,Math.max(800,Math.ceil(L*4)));const pts=[];for(let i=0;i<=n;i++){const p=node.getPointAtLength(L*i/n);pts.push([p.x,p.y,L*i/n])}route={pts,color};gArrow.style('opacity',0).transition().duration(500).style('opacity',1);renderArrows()}
+function renderArrows(){
+ const out=[];
+ if(route){const S=70,k=T.k,P=route.pts;
+  for(let i=0;i<P.length-1&&out.length<400;i++){const a=P[i],b=P[i+1];const ax=T.applyX(a[0]),ay=T.applyY(a[1]),bx=T.applyX(b[0]),by=T.applyY(b[1]);
+   if(Math.max(ax,bx)<-20||Math.min(ax,bx)>W+20||Math.max(ay,by)<-20||Math.min(ay,by)>H+20)continue;
+   const c0=a[2]*k,c1=b[2]*k;if(c1<=c0)continue;const ang=Math.atan2(by-ay,bx-ax)*180/Math.PI;
+   for(let m=Math.ceil((c0-S/2)/S);m*S+S/2<=c1;m++){const u=(m*S+S/2-c0)/(c1-c0);if(u<0)continue;const x=ax+(bx-ax)*u,y=ay+(by-ay)*u;if(x<-10||x>W+10||y<-10||y>H+10)continue;out.push({x,y,ang,id:m})}}
+ }
+ gArrow.selectAll('path').data(out,d=>d.id).join('path').attr('class','arrow').attr('d','M-6,-5L5,0L-6,5L-3,0Z').attr('fill',route?route.color:null).attr('transform',d=>`translate(${d.x},${d.y}) rotate(${d.ang})`);
+}
 function showTrip(t){
  curTrip=t;selected=null;panel.classList.remove('open');
  document.getElementById('allbtn').setAttribute('aria-pressed',String(t===null));
  tripsEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));
  tripBtn.setAttribute('aria-pressed',String(t!==null));tripBtn.style.setProperty('--c',t?tripColor[t]:'transparent');tripBtn.querySelector('.lbl2').textContent=t||'選擇旅程';tripBtn.querySelector('i').textContent=t?cnt(t)+' 篇':D.trips.length;setPop(false);
- gRoute.selectAll('*').remove();gPlane.selectAll('*').remove();
+ gRoute.selectAll('*').remove();gPlane.selectAll('*').remove();route=null;renderArrows();
  gArc.style('display',t?'none':null);
  if(!t){svg.transition().duration(1000).call(zoom.transform,d3.zoomIdentity);renderPins();setTimeout(flyPlane,1200);return}
  const ps=D.posts.filter(p=>p.r===t).sort((a,b)=>a.d<b.d?-1:1);
@@ -364,12 +380,11 @@ function showTrip(t){
   const line=d3.line().curve(d3.curveCatmullRom.alpha(.5)).x(k=>byK[k].x).y(k=>byK[k].y);
   const r=gRoute.append('path').attr('class','route').attr('d',line(seq)).attr('stroke',tripColor[t]).attr('opacity',.6);
   const L=r.node().getTotalLength()*zt.k;
-  r.attr('stroke-dasharray',`${L} ${L}`).attr('stroke-dashoffset',L).transition().delay(1150).duration(2400).ease(d3.easeCubicInOut).attr('stroke-dashoffset',0).on('end',()=>r.attr('stroke-dasharray','1 8').attr('stroke-dashoffset',null).attr('opacity',.85));
+  r.attr('stroke-dasharray',`${L} ${L}`).attr('stroke-dashoffset',L).transition().delay(1150).duration(2400).ease(d3.easeCubicInOut).attr('stroke-dashoffset',0).on('end',()=>{r.attr('stroke-dasharray','1 8').attr('stroke-dashoffset',null).attr('opacity',.85);setRoute(r.node(),tripColor[t])});
  }
  toast(`${t}：${ps.length} 篇，${ks.length} 個地點`+(t==='台灣走走'?'':'（路線依發文順序連起來）'));
 }
 document.getElementById('allbtn').onclick=()=>showTrip(null);tripsEl.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)showTrip(b.dataset.t)});
-let qt;document.getElementById('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{query=e.target.value.trim().toLowerCase();renderPins();const ps=places.filter(visible);if(query&&ps.length){zoomToPlaces(ps,false);toast(`找到 ${d3.sum(ps,p=>postsOf(p).length)} 篇`)}else if(query)toast('沒有符合的文章')},250)});
 const tEl=document.getElementById('toast');let tt;function toast(s){tEl.textContent=s;tEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>tEl.classList.remove('on'),3200)}
 document.getElementById('zin').onclick=()=>svg.transition().duration(400).call(zoom.scaleBy,2);
 document.getElementById('zout').onclick=()=>svg.transition().duration(400).call(zoom.scaleBy,.5);
