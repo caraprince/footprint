@@ -201,6 +201,7 @@ const cnt=t=>D.posts.filter(p=>p.r===t).length;
 const tripCountry=t=>{const c=byK[D.posts.find(p=>p.r===t).p].c;return c==='日本'?'日本':c==='台灣'?'台灣':'其他國家'};
 const groups=['日本','其他國家','台灣'].map(g=>[g,D.trips.filter(t=>tripCountry(t)===g).sort((a,b)=>b.localeCompare(a))]);
 bar.innerHTML=`<button class="chip" id="allbtn" data-t="" aria-pressed="true">全部<i>${D.posts.length}</i></button>
+<button class="chip" id="recentbtn" aria-pressed="false">最近去的<i>5</i></button>
 <button class="chip tripbtn" id="tripbtn" aria-expanded="false" aria-controls="trips" style="--c:transparent"><span class="sw"></span><span class="lbl2">選擇旅程</span><i>${D.trips.length}</i><span class="car">▾</span></button>
 
 <div id="trips" role="dialog" aria-label="旅程目錄">${groups.map(([g,ts])=>`<h3>${g}</h3><div class="grid">${ts.map(t=>`<button data-t="${esc(t)}" style="--c:${tripColor[t]}" aria-pressed="false"><span class="sw"></span>${esc(t)}<span class="n">${cnt(t)} 篇</span></button>`).join('')}</div>`).join('')}</div>`;
@@ -278,8 +279,9 @@ function applyZoom(){
  for(const f of countriesGeo.features){const b=f.b;const on=b&&b[1][0]>=vx0&&b[0][0]<=vx1&&b[1][1]>=vy0&&b[0][1]<=vy1;if(on!==f.on){f.on=on;const d=on?null:'none';f.el.style.display=d;f.sh.style.display=d}}
  renderPins();renderGeo();renderArrows();
 }
-const visible=p=>(!curTrip||p.posts.some(x=>x.r===curTrip))&&(!query||p.posts.some(x=>x.t.toLowerCase().includes(query)));
-function postsOf(p){return p.posts.filter(x=>(!curTrip||x.r===curTrip)&&(!query||x.t.toLowerCase().includes(query)))}
+const RECENT=new Set(D.posts.slice(0,5));let recent=false;
+const visible=p=>(!recent||p.posts.some(x=>RECENT.has(x)))&&(!curTrip||p.posts.some(x=>x.r===curTrip))&&(!query||p.posts.some(x=>x.t.toLowerCase().includes(query)));
+function postsOf(p){return p.posts.filter(x=>(!recent||RECENT.has(x))&&(!curTrip||x.r===curTrip)&&(!query||x.t.toLowerCase().includes(query)))}
 let first=true,selected=null;
 const TNAME={m:'楓葉',k:'櫻花',f:'美食',s:'雪景',h:'賞花',b:'海邊',o:'溫泉',a:'動物',w:'煙火',t:'火車'};
 function topThemes(ps,n){const c={};ps.forEach(x=>{(x.th||'').split('').forEach((t,i)=>{c[t]=(c[t]||0)+(i?1:2)})});return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,n).map(a=>a[0])}
@@ -364,13 +366,14 @@ function renderArrows(){
  }
  gArrow.selectAll('path').data(out,d=>d.id).join('path').attr('class','arrow').attr('d','M-6,-5L5,0L-6,5L-3,0Z').attr('fill',route?route.color:null).attr('transform',d=>`translate(${d.x},${d.y}) rotate(${d.ang})`);
 }
-function showTrip(t){
- curTrip=t;selected=null;panel.classList.remove('open');
- document.getElementById('allbtn').setAttribute('aria-pressed',String(t===null));
+function showTrip(t,rec){
+ curTrip=t;recent=!!rec;selected=null;panel.classList.remove('open');
+ document.getElementById('allbtn').setAttribute('aria-pressed',String(t===null&&!recent));document.getElementById('recentbtn').setAttribute('aria-pressed',String(recent));
  tripsEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));
  tripBtn.setAttribute('aria-pressed',String(t!==null));tripBtn.style.setProperty('--c',t?tripColor[t]:'transparent');tripBtn.querySelector('.lbl2').textContent=t||'選擇旅程';tripBtn.querySelector('i').textContent=t?cnt(t)+' 篇':D.trips.length;setPop(false);
  gRoute.selectAll('*').remove();gPlane.selectAll('*').remove();route=null;renderArrows();
- gArc.style('display',t?'none':null);
+ gArc.style('display',t||recent?'none':null);
+ if(recent){renderPins();zoomToPlaces(places.filter(visible),false);toast('最近發表的 5 篇文章');return}
  if(!t){svg.transition().duration(1000).call(zoom.transform,d3.zoomIdentity);renderPins();setTimeout(flyPlane,1200);return}
  const ps=D.posts.filter(p=>p.r===t).sort((a,b)=>a.d<b.d?-1:1);
  const seq=[];ps.forEach(p=>{if(seq[seq.length-1]!==p.p)seq.push(p.p)});
@@ -384,7 +387,7 @@ function showTrip(t){
  }
  toast(`${t}：${ps.length} 篇，${ks.length} 個地點`+(t==='台灣走走'?'':'（路線依發文順序連起來）'));
 }
-document.getElementById('allbtn').onclick=()=>showTrip(null);tripsEl.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)showTrip(b.dataset.t)});
+document.getElementById('allbtn').onclick=()=>showTrip(null);document.getElementById('recentbtn').onclick=()=>showTrip(null,true);tripsEl.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)showTrip(b.dataset.t)});
 const tEl=document.getElementById('toast');let tt;function toast(s){tEl.textContent=s;tEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>tEl.classList.remove('on'),3200)}
 document.getElementById('zin').onclick=()=>svg.transition().duration(400).call(zoom.scaleBy,2);
 document.getElementById('zout').onclick=()=>svg.transition().duration(400).call(zoom.scaleBy,.5);
