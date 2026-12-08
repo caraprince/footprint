@@ -193,7 +193,7 @@ D.posts.forEach(p=>byK[p.p].posts.push(p));
 places.forEach(p=>{p.posts.sort((a,b)=>a.d<b.d?1:-1);p.guess=p.posts.every(x=>x.g)});
 const countries=new Set(places.map(p=>p.c));
 const years=D.posts.map(p=>+p.d.slice(0,4));
-document.getElementById('stats').innerHTML=[[D.posts.length,'篇遊記'],[places.length,'個地點'],[countries.size,'個國家／地區'],[D.trips.length-1,'趟出國旅程']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+document.getElementById('stats').innerHTML=[[D.posts.length,'篇遊記'],[places.length,'個地點'],[countries.size,'個國家／地區']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 // chips
 const bar=document.getElementById('bar');
 let curTrip=null,query='';
